@@ -34,28 +34,31 @@ object WeatherIconHelper {
     )
     
     fun getWeatherIcon(weatherMain: String, weatherIcon: String): ImageVector {
-        val isNight = weatherIcon.endsWith("n") || isAfter6PM()
-        
         val weatherKey = weatherMain.lowercase()
         
         return weatherIconMap[weatherKey] ?: when (weatherKey) {
-            "clear" -> if (isNight) Icons.Filled.NightsStay else Icons.Filled.WbSunny
+            "clear" -> {
+                // Only apply time-based logic for clear/sunny weather
+                if (isAfter6PM()) {
+                    Icons.Filled.NightsStay
+                } else {
+                    Icons.Filled.WbSunny
+                }
+            }
             "clouds" -> if (weatherIcon.contains("02")) Icons.Filled.WbCloudy else Icons.Filled.Cloud
-            else -> if (isNight) Icons.Filled.NightsStay else Icons.Filled.WbSunny
+            else -> Icons.Filled.WbSunny // Default to sun icon for unknown weather
         }
     }
     
     fun getWeatherIconDescription(weatherMain: String, weatherIcon: String): String {
-        val isNight = weatherIcon.endsWith("n") || isAfter6PM()
-        
         return when (weatherMain.lowercase()) {
-            "clear" -> if (isNight) "Clear Night" else "Sunny"
+            "clear" -> if (isAfter6PM()) "Clear Night" else "Sunny"
             "rain", "drizzle" -> "Rainy"
             "clouds" -> "Cloudy"
             "snow" -> "Snowy"
             "thunderstorm" -> "Thunderstorm"
             "mist", "smoke", "haze", "dust", "fog", "sand", "ash", "squall", "tornado" -> "Foggy"
-            else -> if (isNight) "Night" else "Day"
+            else -> "Weather"
         }
     }
     

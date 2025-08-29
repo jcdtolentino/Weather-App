@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogProperties
 import com.example.myapplication.R
 import com.example.myapplication.ui.theme.CloudWhite
 import com.example.myapplication.ui.theme.SkyBlue
@@ -99,7 +100,7 @@ fun LocationPermissionDialog(
     onUseDefaultCity: () -> Unit
 ) {
     AlertDialog(
-        onDismissRequest = onUseDefaultCity,
+        onDismissRequest = { /* Do nothing - dialog is not dismissible */ },
         title = {
             Text(
                 stringResource(R.string.location_permission_required),
@@ -123,7 +124,8 @@ fun LocationPermissionDialog(
             }
         },
         containerColor = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(16.dp)
+        shape = RoundedCornerShape(16.dp),
+        properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)
     )
 }
 

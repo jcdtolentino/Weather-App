@@ -75,6 +75,10 @@ import com.example.myapplication.ui.theme.Spacing
 import com.example.myapplication.presentation.components.atoms.WeatherGradientBackground
 import com.example.myapplication.presentation.components.atoms.WeatherTextField
 import com.example.myapplication.presentation.components.molecules.WeatherErrorCard
+import com.example.myapplication.presentation.components.LocationPermissionHandler
+import com.example.myapplication.util.rememberLocationPermissionState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalAnimationApi::class)
 @Composable
@@ -83,12 +87,21 @@ fun AuthScreen(
     viewModel: AuthViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val context = LocalContext.current
+    val locationPermissionState = rememberLocationPermissionState()
+    val coroutineScope = rememberCoroutineScope()
+    var showPermissionDialog by remember { mutableStateOf(true) }
 
     LaunchedEffect(Unit) {
         viewModel.effect.collect { effect ->
             when (effect) {
-                is AuthEffect.NavigateToMain -> onNavigateToMain()
+                is AuthEffect.NavigateToMain -> {
+                    // Show permission dialog after successful auth
+                    if (!locationPermissionState.hasPermission) {
+                        showPermissionDialog = true
+                    } else {
+                        onNavigateToMain()
+                    }
+                }
                 is AuthEffect.ShowError -> {
                     // Handle error display
                 }
@@ -113,27 +126,19 @@ fun AuthScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Logo/Icon Section
-            Surface(
-                modifier = Modifier
-                    .size(100.dp)
-                    .clip(MaterialTheme.shapes.large),
-                color = SkyBlue.copy(alpha = 0.1f)
+            Box(
+                contentAlignment = Alignment.Center
             ) {
-                Box(
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Default.Cloud,
-                        contentDescription = null,
-                        modifier = Modifier.size(IconSize.xxlarge),
-                        tint = SkyBlue
-                    )
-                }
+                Icon(
+                    Icons.Default.Cloud,
+                    contentDescription = null,
+                    modifier = Modifier.size(IconSize.xxlarge),
+                    tint = SkyBlue
+                )
             }
-            
+
             Spacer(modifier = Modifier.height(Spacing.lg))
-            
+
             AnimatedContent(
                 targetState = state.isLoginMode,
                 transitionSpec = {
@@ -155,7 +160,7 @@ fun AuthScreen(
                     )
                 }
             }
-            
+
             Spacer(modifier = Modifier.height(Spacing.xl))
 
             // Name Field (for registration)
@@ -219,8 +224,8 @@ fun AuthScreen(
                         viewModel.handleIntent(AuthIntent.Register(name, email, password))
                     }
                 },
-                enabled = email.isNotBlank() && password.isNotBlank() && 
-                         (state.isLoginMode || name.isNotBlank()),
+                enabled = email.isNotBlank() && password.isNotBlank() &&
+                        (state.isLoginMode || name.isNotBlank()),
                 loading = state.isLoading,
                 icon = if (!state.isLoading) {
                     if (state.isLoginMode) Icons.Default.Login else Icons.Default.PersonAdd
@@ -237,4 +242,19 @@ fun AuthScreen(
             )
         }
     }
+    
+    LocationPermissionHandler(
+        showDialog = showPermissionDialog,
+        onDismissDialog = { 
+            showPermissionDialog = false
+        },
+        locationPermissionState = locationPermissionState,
+        preferencesManager = viewModel.preferencesManager,
+        onPermissionGranted = {
+            showPermissionDialog = false
+        },
+        onPermissionDenied = {
+            showPermissionDialog = false
+        }
+    )
 }

@@ -2,6 +2,7 @@ package com.example.myapplication.presentation.weather.currentWeather.viewmodel
 
 import android.util.Log
 import androidx.lifecycle.viewModelScope
+import com.example.myapplication.data.local.PreferencesManager
 import com.example.myapplication.data.repository.AuthRepository
 import com.example.myapplication.data.repository.WeatherRepository
 import com.example.myapplication.presentation.baseViewModel.BaseViewModel
@@ -13,7 +14,8 @@ import javax.inject.Inject
 @HiltViewModel
 class WeatherViewModel @Inject constructor(
     private val weatherRepository: WeatherRepository,
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    val preferencesManager: PreferencesManager
 ) : BaseViewModel<WeatherIntent, WeatherState, WeatherEffect>() {
 
     init {

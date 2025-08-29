@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Info
@@ -64,7 +65,8 @@ import com.example.myapplication.presentation.components.organisms.WeatherSettin
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
-    viewModel: SettingsViewModel = hiltViewModel()
+    viewModel: SettingsViewModel = hiltViewModel(),
+    onBackClick: () -> Unit = {}
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     
@@ -76,7 +78,10 @@ fun SettingsScreen(
         ) {
             WeatherAppBar(
                 title = stringResource(R.string.settings),
-                icon = Icons.Default.Settings
+                icon = Icons.Default.Settings,
+                navigationIcon = Icons.Default.ArrowBack,
+                onNavigationClick = onBackClick,
+                useGradient = false
             )
             
             Column(

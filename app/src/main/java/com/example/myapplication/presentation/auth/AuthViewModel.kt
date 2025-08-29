@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.myapplication.data.model.LoginRequest
 import com.example.myapplication.data.model.RegisterRequest
 import com.example.myapplication.data.repository.AuthRepository
+import com.example.myapplication.data.local.PreferencesManager
 import com.example.myapplication.presentation.baseViewModel.BaseViewModel
 import com.example.myapplication.util.SecurityUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -12,7 +13,8 @@ import javax.inject.Inject
 
 @HiltViewModel
 class AuthViewModel @Inject constructor(
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    val preferencesManager: PreferencesManager
 ) : BaseViewModel<AuthIntent, AuthState, AuthEffect>() {
 
     override fun createInitialState(): AuthState = AuthState()

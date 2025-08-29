@@ -152,7 +152,7 @@ private fun MainScreenWithBottomNav(
                 WeatherHistoryScreen()
             }
             composable(BottomNavItem.Settings.route) {
-                SettingsScreen()
+                SettingsScreen(onBackClick = {navController.popBackStack()})
             }
         }
     }

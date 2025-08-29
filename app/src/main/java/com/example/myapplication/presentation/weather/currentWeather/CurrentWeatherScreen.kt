@@ -3,7 +3,6 @@ package com.example.myapplication.presentation.weather.currentWeather
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,15 +20,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.WbCloudy
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -41,9 +39,9 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,13 +52,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
@@ -69,21 +66,21 @@ import com.example.myapplication.R
 import com.example.myapplication.data.model.ForecastResponse
 import com.example.myapplication.data.model.WeatherResponse
 import com.example.myapplication.navigation.BottomNavItem
-import com.example.myapplication.presentation.components.atoms.WeatherTitle
 import com.example.myapplication.presentation.components.atoms.WeatherAppBar
 import com.example.myapplication.presentation.components.atoms.WeatherGradientBackground
-import com.example.myapplication.presentation.components.molecules.WeatherLoadingState
+import com.example.myapplication.presentation.components.atoms.WeatherTitle
+import com.example.myapplication.presentation.components.LocationPermissionHandler
 import com.example.myapplication.presentation.components.molecules.WeatherEmptyState
-import com.example.myapplication.presentation.weather.currentWeather.viewmodel.WeatherIntent
-import com.example.myapplication.presentation.weather.currentWeather.viewmodel.WeatherState
-import com.example.myapplication.presentation.weather.currentWeather.viewmodel.WeatherViewModel
+import com.example.myapplication.presentation.components.molecules.WeatherLoadingState
 import com.example.myapplication.presentation.weather.currentWeather.components.ErrorContent
 import com.example.myapplication.presentation.weather.currentWeather.components.ForecastContent
-import com.example.myapplication.presentation.weather.currentWeather.components.LocationPermissionDialog
 import com.example.myapplication.presentation.weather.currentWeather.components.SearchCityDialog
 import com.example.myapplication.presentation.weather.currentWeather.components.SunTimesCard
 import com.example.myapplication.presentation.weather.currentWeather.components.WeatherDetailsGrid
 import com.example.myapplication.presentation.weather.currentWeather.components.WeatherMainCard
+import com.example.myapplication.presentation.weather.currentWeather.viewmodel.WeatherIntent
+import com.example.myapplication.presentation.weather.currentWeather.viewmodel.WeatherState
+import com.example.myapplication.presentation.weather.currentWeather.viewmodel.WeatherViewModel
 import com.example.myapplication.ui.theme.Spacing
 import com.example.myapplication.util.getCurrentLocation
 import com.example.myapplication.util.rememberLocationPermissionState
@@ -101,15 +98,19 @@ fun CurrentWeatherScreen(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
-
-    var showPermissionDialog by remember { mutableStateOf(false) }
+    
     var showSearchDialog by remember { mutableStateOf(false) }
-    var hasLoadedInitialWeather by remember { mutableStateOf(false) }
-
-    // Handle location permission and initial weather loading - only run once
+    var showLocationPermissionDialog by remember { mutableStateOf(false) }
+    var hasInitialized by remember { mutableStateOf(false) }
+    
+    val useLocationForWeather by viewModel.preferencesManager.useLocationForWeather
+        .collectAsStateWithLifecycle(initialValue = false)
+    
+    // Initialize weather data on first composition
     LaunchedEffect(Unit) {
-        if (!hasLoadedInitialWeather) {
-            if (locationPermissionState.hasPermission) {
+        if (!hasInitialized) {
+            if (locationPermissionState.hasPermission && useLocationForWeather) {
+                // User has permission and wants to use location
                 val location = getCurrentLocation(context)
                 if (location != null) {
                     viewModel.handleIntent(
@@ -122,40 +123,11 @@ fun CurrentWeatherScreen(
                     viewModel.handleIntent(WeatherIntent.LoadCurrentWeatherByCity("Manila"))
                 }
             } else {
-                showPermissionDialog = true
+                // User doesn't want to use location or no permission
+                viewModel.handleIntent(WeatherIntent.LoadCurrentWeatherByCity("Manila"))
             }
-            hasLoadedInitialWeather = true
+            hasInitialized = true
         }
-    }
-
-    // Permission Dialog
-    if (showPermissionDialog) {
-        LocationPermissionDialog(
-            onGrantPermission = {
-                locationPermissionState.requestPermission()
-                showPermissionDialog = false
-                // After permission is granted, load weather with location
-                coroutineScope.launch {
-                    val location = getCurrentLocation(context)
-                    if (location != null && !hasLoadedInitialWeather) {
-                        viewModel.handleIntent(
-                            WeatherIntent.LoadCurrentWeatherByLocation(
-                                latitude = location.latitude,
-                                longitude = location.longitude
-                            )
-                        )
-                        hasLoadedInitialWeather = true
-                    }
-                }
-            },
-            onUseDefaultCity = {
-                showPermissionDialog = false
-                if (!hasLoadedInitialWeather) {
-                    viewModel.handleIntent(WeatherIntent.LoadCurrentWeatherByCity("Manila"))
-                    hasLoadedInitialWeather = true
-                }
-            }
-        )
     }
 
     // Search Dialog
@@ -168,6 +140,30 @@ fun CurrentWeatherScreen(
             }
         )
     }
+    
+    // Location Permission Handler
+    LocationPermissionHandler(
+        showDialog = showLocationPermissionDialog,
+        onDismissDialog = { showLocationPermissionDialog = false },
+        locationPermissionState = locationPermissionState,
+        preferencesManager = viewModel.preferencesManager,
+        onPermissionGranted = {
+            val location = getCurrentLocation(context)
+            if (location != null) {
+                viewModel.handleIntent(
+                    WeatherIntent.LoadCurrentWeatherByLocation(
+                        latitude = location.latitude,
+                        longitude = location.longitude
+                    )
+                )
+            } else {
+                viewModel.handleIntent(WeatherIntent.LoadCurrentWeatherByCity("Manila"))
+            }
+        },
+        onPermissionDenied = {
+            viewModel.handleIntent(WeatherIntent.LoadCurrentWeatherByCity("Manila"))
+        }
+    )
 
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -211,6 +207,38 @@ fun CurrentWeatherScreen(
                     onLogout = {
                         coroutineScope.launch { drawerState.close() }
                         onLogout()
+                    },
+                    useLocationForWeather = useLocationForWeather,
+                    hasLocationPermission = locationPermissionState.hasPermission,
+                    onLocationToggle = { enabled ->
+                        if (enabled) {
+                            if (!locationPermissionState.hasPermission) {
+                                // Show permission dialog if location permission not granted
+                                showLocationPermissionDialog = true
+                            } else {
+                                // Permission already granted, enable location and fetch weather
+                                coroutineScope.launch {
+                                    viewModel.preferencesManager.setUseLocationForWeather(true)
+                                    val location = getCurrentLocation(context)
+                                    if (location != null) {
+                                        viewModel.handleIntent(
+                                            WeatherIntent.LoadCurrentWeatherByLocation(
+                                                latitude = location.latitude,
+                                                longitude = location.longitude
+                                            )
+                                        )
+                                    } else {
+                                        viewModel.handleIntent(WeatherIntent.LoadCurrentWeatherByCity("Manila"))
+                                    }
+                                }
+                            }
+                        } else {
+                            // Turning off location, use default city
+                            coroutineScope.launch {
+                                viewModel.preferencesManager.setUseLocationForWeather(false)
+                                viewModel.handleIntent(WeatherIntent.LoadCurrentWeatherByCity("Manila"))
+                            }
+                        }
                     },
                     modifier = Modifier.fillMaxHeight()
                 )
@@ -285,6 +313,9 @@ private fun DrawerContent(
     onNavigateToHome: () -> Unit,
     onNavigateToHistory: () -> Unit,
     onLogout: () -> Unit,
+    useLocationForWeather: Boolean,
+    hasLocationPermission: Boolean,
+    onLocationToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -308,7 +339,7 @@ private fun DrawerContent(
                 )
 
                 NavigationItem(
-                    icon = Icons.Default.History,
+                    icon = Icons.Filled.History,
                     label = stringResource(R.string.weather_history),
                     isSelected = false,
                     onClick = onNavigateToHistory
@@ -328,6 +359,13 @@ private fun DrawerContent(
                     isSelected = false,
                     onClick = onNavigateToSettings
                 )
+                
+                // Location preference toggle
+                LocationPreferenceItem(
+                    useLocation = useLocationForWeather,
+                    hasPermission = hasLocationPermission,
+                    onToggle = onLocationToggle
+                )
             }
         )
 
@@ -345,7 +383,7 @@ private fun DrawerContent(
         NavigationDrawerItem(
             icon = {
                 Icon(
-                    Icons.Default.Logout,
+                    Icons.Filled.Logout,
                     contentDescription = stringResource(R.string.sign_out_content_desc),
                     tint = MaterialTheme.colorScheme.error
                 )
@@ -394,7 +432,7 @@ private fun DrawerHeader() {
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            Icons.Default.WbCloudy,
+                            Icons.Filled.WbCloudy,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(36.dp)
@@ -538,11 +576,58 @@ private fun EmptyContent() {
         contentAlignment = Alignment.Center
     ) {
         WeatherEmptyState(
-            icon = Icons.Default.Cloud,
+            icon = Icons.Filled.Cloud,
             title = stringResource(R.string.no_weather_data_available),
             description = stringResource(R.string.try_refreshing_or_check_connection)
         )
     }
+}
+
+@Composable
+private fun LocationPreferenceItem(
+    useLocation: Boolean,
+    hasPermission: Boolean,
+    onToggle: (Boolean) -> Unit
+) {
+    NavigationDrawerItem(
+        icon = {
+            Icon(
+                Icons.Default.LocationOn,
+                contentDescription = stringResource(R.string.use_location),
+                modifier = Modifier.size(22.dp)
+            )
+        },
+        label = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.use_location),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Switch(
+                    checked = useLocation,
+                    onCheckedChange = onToggle,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = MaterialTheme.colorScheme.primary,
+                        checkedTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
+                        uncheckedThumbColor = MaterialTheme.colorScheme.outline,
+                        uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
+                )
+            }
+        },
+        selected = false,
+        onClick = { onToggle(!useLocation) },
+        modifier = Modifier.padding(horizontal = 12.dp),
+        colors = NavigationDrawerItemDefaults.colors(
+            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            unselectedTextColor = MaterialTheme.colorScheme.onSurface
+        )
+    )
 }
 
 @Composable

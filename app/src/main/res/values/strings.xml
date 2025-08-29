@@ -2,7 +2,7 @@
     <string name="app_name">weather app</string>
     
     <!-- Auth Screen -->
-    <string name="welcome_back">Welcome Back</string>
+    <string name="welcome_back">Welcome</string>
     <string name="create_account">Create Account</string>
     <string name="sign_in_to_continue">Sign in to continue</string>
     <string name="sign_up_to_get_started">Sign up to get started</string>
@@ -25,6 +25,7 @@
     <string name="light_theme_enabled">Light theme is enabled</string>
     <string name="general">General</string>
     <string name="location">Location</string>
+    <string name="use_location">Use Location</string>
     <string name="manage_location_permissions">Manage location permissions</string>
     <string name="notifications">Notifications</string>
     <string name="weather_alerts_and_updates">Weather alerts and updates</string>
